@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo y Ventas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (Excel) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom Style adjustment -->
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f3f4f6;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm z-10">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shopping-bag" class="text-blue-600"></i>
+                    <span class="font-bold text-xl text-gray-800">Mi Catálogo</span>
+                </div>
+                <div class="flex space-x-4">
+                    <button onclick="switchView('products')" data-view="products"
+                        class="nav-btn px-4 py-2 rounded-md font-medium text-gray-600 hover:bg-gray-100 transition-colors">Productos</button>
+                    <button onclick="switchView('sales')" data-view="sales"
+                        class="nav-btn px-4 py-2 rounded-md font-medium text-gray-600 hover:bg-gray-100 transition-colors">Ventas</button>
+                    <button onclick="switchView('reports')" data-view="reports"
+                        class="nav-btn px-4 py-2 rounded-md font-medium text-gray-600 hover:bg-gray-100 transition-colors">Reportes</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-hidden relative max-w-7xl mx-auto w-full p-4">
+
+        <!-- PRODUCTS VIEW -->
+        <section id="view-products" class="view-section h-full flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <div class="relative w-96">
+                    <i data-lucide="search" class="absolute left-3 top-2.5 text-gray-400 w-5 h-5"></i>
+                    <input type="text" id="product-search" placeholder="Buscar por nombre o categoría..."
+                        class="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <button onclick="openModal()"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i> Agregar Producto
+                </button>
+            </div>
+
+            <div id="product-list"
+                class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6 overflow-y-auto pb-4 pr-2 flex-1">
+                <!-- Products will be injected here -->
+            </div>
+        </section>
+
+        <!-- SALES VIEW -->
+        <section id="view-sales" class="view-section hidden h-full flex gap-6">
+            <!-- Left: Catalog -->
+            <div class="flex-1 flex flex-col">
+                <div class="mb-4 relative">
+                    <i data-lucide="search" class="absolute left-3 top-2.5 text-gray-400 w-5 h-5"></i>
+                    <input type="text" id="sales-search" placeholder="Buscar producto para vender..."
+                        class="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-green-500 outline-none">
+                </div>
+                <div id="sales-product-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4 overflow-y-auto flex-1 pr-2">
+                    <!-- Sales Products -->
+                </div>
+            </div>
+
+            <!-- Right: Cart -->
+            <div class="w-96 bg-white rounded-xl shadow-lg flex flex-col border border-gray-100">
+                <div class="p-4 border-b bg-gray-50 rounded-t-xl">
+                    <h2 class="font-bold text-lg flex items-center gap-2">
+                        <i data-lucide="shopping-cart" class="text-gray-600 w-5 h-5"></i> Carrito
+                    </h2>
+                </div>
+
+                <div id="cart-items" class="flex-1 overflow-y-auto p-4">
+                    <p class="text-center text-gray-400 mt-10">El carrito está vacío</p>
+                </div>
+
+                <div class="p-4 border-t bg-gray-50 rounded-b-xl space-y-3">
+                    <div class="flex justify-between items-end mb-2">
+                        <span class="text-gray-500">Total a Pagar</span>
+                        <span id="cart-total" class="text-2xl font-bold text-gray-800">$0</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 mb-1 uppercase">Método de Pago</label>
+                        <select id="payment-method" class="w-full border rounded p-2 text-sm bg-white">
+                            <option value="efectivo">Efectivo</option>
+                            <option value="transferencia">Transferencia</option>
+                            <option value="tarjeta">Tarjeta</option>
+                        </select>
+                    </div>
+
+                    <button onclick="completeSale()"
+                        class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow-md transition-transform hover:scale-[1.02]">
+                        CONFIRMAR VENTA
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- REPORTS VIEW -->
+        <section id="view-reports" class="view-section hidden h-full flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Historial de Ventas</h2>
+                <div class="flex gap-2">
+                    <!-- Date filters could go here -->
+                    <button onclick="exportReport()"
+                        class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm">
+                        <i data-lucide="file-spreadsheet" class="w-5 h-5"></i> Exportar Excel
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex gap-6 h-full overflow-hidden">
+                <div class="flex-1 bg-white rounded-xl shadow border overflow-hidden flex flex-col">
+                    <div class="overflow-y-auto flex-1">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-100 text-gray-600 text-sm font-semibold sticky top-0">
+                                <tr>
+                                    <th class="p-3">Fecha</th>
+                                    <th class="p-3">Detalle</th>
+                                    <th class="p-3">Pago</th>
+                                    <th class="p-3 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-table-body" class="text-sm divide-y">
+                                <!-- Report Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="w-80 bg-white rounded-xl shadow border p-4 flex flex-col">
+                    <h3 class="font-bold text-gray-700 mb-4 text-center border-b pb-2">Unidades Vendidas</h3>
+                    <div id="units-sold-summary" class="overflow-y-auto flex-1 space-y-2">
+                        <!-- Summary items -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- PRODUCT MODAL -->
+    <div id="product-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all scale-100">
+            <div class="p-6">
+                <h3 id="modal-title" class="text-xl font-bold mb-4 text-gray-800">Nuevo Producto</h3>
+                <form id="product-form" onsubmit="handleProductSubmit(event)" class="space-y-4">
+                    <input type="hidden" name="id">
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Descripción / Nombre</label>
+                        <input type="text" name="description" required
+                            class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Valor Venta</label>
+                            <input type="number" name="price" required
+                                class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Costo</label>
+                            <input type="number" name="cost" required
+                                class="w-full border rounded-lg p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
+                        <select name="category" class="w-full border rounded-lg p-2 bg-white">
+                            <option value="General">General</option>
+                            <option value="Ropa">Ropa</option>
+                            <option value="Electrónica">Electrónica</option>
+                            <option value="Alimentos">Alimentos</option>
+                            <option value="Otros">Otros</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Imagen</label>
+                        <input type="file" id="prod-image" accept="image/*"
+                            class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                    </div>
+
+                    <div class="flex gap-3 mt-6 pt-4 border-t">
+                        <button type="button" onclick="closeModal()"
+                            class="flex-1 py-2 rounded-lg text-gray-600 hover:bg-gray-100 font-medium">Cancelar</button>
+                        <button type="submit"
+                            class="flex-1 py-2 rounded-lg bg-blue-600 text-white shadow hover:bg-blue-700 font-medium">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module" src="js/firebase-config.js"></script>
+    <script type="module" src="js/store-firebase.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
